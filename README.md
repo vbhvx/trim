@@ -29,3 +29,5 @@ npm run build
 ```
 
 The development server runs on port 3001 (`npm start` also uses 3001).
+
+Accounts, onboarding, billing (simulated), security and the rules that tie them together are described in [docs/USER_FLOW.md](docs/USER_FLOW.md).

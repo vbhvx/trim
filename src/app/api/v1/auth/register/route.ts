@@ -1,98 +1,29 @@
+import { NextRequest } from "next/server";
 import { z } from "zod";
-import prisma from "@/lib/prisma";
-import { hashPassword, createSessionToken } from "@/lib/auth/session";
-import { jsonSuccess, jsonError, handleApiError } from "@/lib/api-response";
-import { Role } from "@prisma/client";
+import { clientInfo } from "@/lib/auth/session";
+import { parseBody, setSessionCookie } from "@/lib/api/guard";
+import { handleApiError, successResponse } from "@/lib/api/response";
+import { rateLimit } from "@/lib/rate-limit";
+import { signUp } from "@/lib/identity/service";
 
-const RegisterSchema = z.object({
-  name: z.string().min(2),
-  email: z.string().email(),
-  password: z.string().min(6),
-  organizationName: z.string().min(2),
-  defaultCurrency: z.string().default("USD"),
+const registerSchema = z.object({
+  name: z.string().trim().max(100).optional(),
+  email: z.string().trim().email("Invalid email address").max(254),
+  password: z.string().min(1, "Password is required").max(200),
+  plan: z.string().optional(),
+  organizationName: z.string().trim().max(100).optional(),
+  defaultCurrency: z.string().length(3).default("USD"),
+  timezone: z.string().max(64).default("UTC"),
 });
 
-export async function POST(request: Request) {
+export async function POST(req: NextRequest) {
   try {
-    const body = await request.json();
-    const data = RegisterSchema.parse(body);
-
-    const existing = await prisma.user.findUnique({
-      where: { email: data.email.toLowerCase() },
-    });
-
-    if (existing) {
-      return jsonError("User with this email already exists", 409, "USER_EXISTS");
-    }
-
-    const passwordHash = await hashPassword(data.password);
-
-    // Create Organization, User, and Membership in a single transaction
-    const result = await prisma.$transaction(async (tx) => {
-      const org = await tx.organization.create({
-        data: {
-          name: data.organizationName,
-          defaultCurrency: data.defaultCurrency.toUpperCase(),
-        },
-      });
-
-      const user = await tx.user.create({
-        data: {
-          name: data.name,
-          email: data.email.toLowerCase(),
-          passwordHash,
-        },
-      });
-
-      const membership = await tx.organizationMembership.create({
-        data: {
-          organizationId: org.id,
-          userId: user.id,
-          role: Role.ORGANIZATION_OWNER,
-        },
-      });
-
-      return { org, user, membership };
-    });
-
-    const token = await createSessionToken({
-      userId: result.user.id,
-      organizationId: result.org.id,
-      role: Role.ORGANIZATION_OWNER,
-      email: result.user.email,
-      name: result.user.name,
-    });
-
-    const response = jsonSuccess(
-      {
-        token,
-        user: {
-          id: result.user.id,
-          email: result.user.email,
-          name: result.user.name,
-        },
-        organization: {
-          id: result.org.id,
-          name: result.org.name,
-          defaultCurrency: result.org.defaultCurrency,
-          role: Role.ORGANIZATION_OWNER,
-        },
-      },
-      undefined,
-      201
-    );
-
-    response.cookies.set("trim_session_token", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 7 * 24 * 60 * 60,
-      path: "/",
-    });
-
-    return response;
+    const info = clientInfo(req);
+    rateLimit("signup-ip", info.ip || "unknown", 10, 3600);
+    const data = await parseBody(req, registerSchema);
+    const { user, token, organization } = await signUp(data, info);
+    return setSessionCookie(successResponse({ token, user, organization }, 201), token);
   } catch (err) {
     return handleApiError(err);
   }
 }
-

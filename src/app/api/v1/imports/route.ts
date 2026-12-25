@@ -1,6 +1,7 @@
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { authenticate } from "@/lib/auth/session";
+import { assertWithinLimit } from "@/lib/billing/limits";
 import { jsonSuccess, handleApiError } from "@/lib/api-response";
 import { SourceType } from "@prisma/client";
 import { stageImportFile } from "@/lib/ingestion/staging-engine";
@@ -43,6 +44,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const session = await authenticate(request, "import_financial_records");
+    await assertWithinLimit(session.userId, session.organizationId, "imports");
     const body = await request.json();
     const data = CreateImportSchema.parse(body);
 

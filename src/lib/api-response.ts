@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { AuthError } from "./auth/session";
+import { AppError } from "./api/errors";
+import { RateLimitError } from "./rate-limit";
 
 export interface ApiResponse<T = unknown> {
   success: boolean;
@@ -58,6 +60,15 @@ export function jsonError(
 }
 
 export function handleApiError(err: unknown) {
+  if (err instanceof AppError) {
+    return jsonError(err.message, err.status, err.code, err.details);
+  }
+  if (err instanceof RateLimitError) {
+    const res = jsonError(err.message, 429, "RATE_LIMITED");
+    res.headers.set("Retry-After", String(err.retryAfterSeconds));
+    return res;
+  }
+
   console.error("API Error:", err);
 
   if (err instanceof AuthError) {

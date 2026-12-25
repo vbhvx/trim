@@ -28,6 +28,11 @@ async function main() {
   await prisma.exchangeRate.deleteMany();
 
   const passwordHash = await bcrypt.hash("password123", 10);
+  await prisma.devEmail.deleteMany();
+
+  // Seeded accounts are demo accounts: email verified, onboarding done, Pro plan limits waived, and they
+  // cannot be deactivated, deleted or have their password/2FA changed (so a shared demo login stays usable).
+  const demoFlags = { isDemo: true, emailVerifiedAt: new Date(), onboardedAt: new Date(), onboardingStep: 3, plan: "pro" };
 
   // 1. Create Organizations
   const acmeOrg = await prisma.organization.create({
@@ -46,42 +51,42 @@ async function main() {
 
   // 2. Create Users & Memberships for Acme Corp
   const ownerUser = await prisma.user.create({
-    data: { name: "Alice Owner", email: "owner@acme.com", passwordHash },
+    data: { name: "Alice Owner", email: "owner@acme.com", passwordHash, ...demoFlags },
   });
   await prisma.organizationMembership.create({
     data: { organizationId: acmeOrg.id, userId: ownerUser.id, role: Role.ORGANIZATION_OWNER },
   });
 
   const adminUser = await prisma.user.create({
-    data: { name: "Bob Admin", email: "admin@acme.com", passwordHash },
+    data: { name: "Bob Admin", email: "admin@acme.com", passwordHash, ...demoFlags },
   });
   await prisma.organizationMembership.create({
     data: { organizationId: acmeOrg.id, userId: adminUser.id, role: Role.ADMIN },
   });
 
   const financeUser = await prisma.user.create({
-    data: { name: "Fiona Finance", email: "finance@acme.com", passwordHash },
+    data: { name: "Fiona Finance", email: "finance@acme.com", passwordHash, ...demoFlags },
   });
   await prisma.organizationMembership.create({
     data: { organizationId: acmeOrg.id, userId: financeUser.id, role: Role.FINANCE_MANAGER },
   });
 
   const engUser = await prisma.user.create({
-    data: { name: "Eric Engineering", email: "eng@acme.com", passwordHash },
+    data: { name: "Eric Engineering", email: "eng@acme.com", passwordHash, ...demoFlags },
   });
   await prisma.organizationMembership.create({
     data: { organizationId: acmeOrg.id, userId: engUser.id, role: Role.ENGINEERING_MANAGER },
   });
 
   const itUser = await prisma.user.create({
-    data: { name: "Ian IT", email: "it@acme.com", passwordHash },
+    data: { name: "Ian IT", email: "it@acme.com", passwordHash, ...demoFlags },
   });
   await prisma.organizationMembership.create({
     data: { organizationId: acmeOrg.id, userId: itUser.id, role: Role.IT_ADMIN },
   });
 
   const viewerUser = await prisma.user.create({
-    data: { name: "Victor Viewer", email: "viewer@acme.com", passwordHash },
+    data: { name: "Victor Viewer", email: "viewer@acme.com", passwordHash, ...demoFlags },
   });
   await prisma.organizationMembership.create({
     data: { organizationId: acmeOrg.id, userId: viewerUser.id, role: Role.ANALYST_VIEWER },
@@ -89,7 +94,7 @@ async function main() {
 
   // Competitor User in Globex for multi-tenant isolation testing
   const globexUser = await prisma.user.create({
-    data: { name: "George Globex", email: "competitor@globex.com", passwordHash },
+    data: { name: "George Globex", email: "competitor@globex.com", passwordHash, ...demoFlags },
   });
   await prisma.organizationMembership.create({
     data: { organizationId: globexOrg.id, userId: globexUser.id, role: Role.ORGANIZATION_OWNER },

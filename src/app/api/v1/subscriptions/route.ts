@@ -1,6 +1,7 @@
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { authenticate } from "@/lib/auth/session";
+import { assertWithinLimit } from "@/lib/billing/limits";
 import { jsonSuccess, handleApiError } from "@/lib/api-response";
 import { BillingInterval, SubscriptionStatus, CostType, SourceType } from "@prisma/client";
 import { Decimal } from "@/lib/financial/decimal";
@@ -88,6 +89,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const session = await authenticate(request, "manage_subscriptions");
+    await assertWithinLimit(session.userId, session.organizationId, "subscriptions");
     const body = await request.json();
     const data = CreateSubscriptionSchema.parse(body);
 

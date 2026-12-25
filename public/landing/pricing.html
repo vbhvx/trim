@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Trim pricing: no paid plans</title>
-<meta name="description" content="Trim has no paid plans. Run it from the source on GitHub with Node.js and PostgreSQL; the mock AI provider needs no key.">
+<title>Trim pricing: start free</title>
+<meta name="description" content="Trim has a Free plan and two paid plans that raise the limits on tracked subscriptions, CSV imports, integrations and API keys. Billing is simulated.">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Trim pricing: no paid plans">
-<meta property="og:description" content="Trim has no paid plans. Run it from the source on GitHub with Node.js and PostgreSQL; the mock AI provider needs no key.">
+<meta property="og:title" content="Trim pricing: start free">
+<meta property="og:description" content="Trim has a Free plan and two paid plans that raise the limits on tracked subscriptions, CSV imports, integrations and API keys. Billing is simulated.">
 <meta property="og:image" content="/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -148,7 +148,8 @@
       <div class="nav__item"><a class="nav__link" href="/about">About</a></div>
     </nav>
     <div class="nav__actions">
-      <a class="btn btn--primary" href="/dashboard">Open console<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <a class="link" href="/login">Log in</a>
+      <a class="btn btn--primary" href="/signup">Sign up<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -160,35 +161,28 @@
   <section class="hero hero--split" data-enter aria-labelledby="hero-h">
     <div class="wrap"><div class="hero-text grid hero__grid">
       <div class="hero__text span-5">
-        <h1 id="hero-h">Trim pricing: <span class="hl">no paid plans</span></h1>
-        <p class="hero__lead">Trim is not sold as a service. Run it from the source on your own server with PostgreSQL. The mock AI provider runs every workflow without a model key.</p>
-        <div class="btn-row"><a class="btn btn--primary" href="https://github.com/vbhvx/Trim#local-setup">Read the setup steps</a><a class="link" href="#run">See what it needs</a></div>
+        <h1 id="hero-h">Start free. <span class="hl">Grow when you need to.</span></h1>
+        <p class="hero__lead">Trim has a Free plan and two paid plans. They differ only in usage limits: tracked subscriptions, CSV imports a month, integrations and API keys. Billing is simulated: choosing a plan never charges a card.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="/signup?plan=free">Start free<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="link" href="#plans">Compare plans</a></div>
       </div>
-      <div class="hero__media pcf span-6 start-7" role="img" aria-label="What running Trim costs: nothing to Trim, your own server and database">
-        <div class="pc"><span class="lbl">Trim</span>
-          <div class="row"><span>Paid plans</span><b>None</b></div>
-          <div class="row"><span>Hosting</span><b>Your server</b></div>
-          <div class="row"><span>Database</span><b>PostgreSQL</b></div>
-          <div class="row"><span>AI provider</span><span class="acc">Mock by default</span></div>
+      <div class="hero__media pcf span-6 start-7" role="img" aria-label="Tracked subscriptions by plan: Free 15, Plus 150, Pro unlimited">
+        <div class="pc"><span class="lbl">Tracked subscriptions</span>
+          <div class="row"><span>Free</span><b>15</b></div>
+          <div class="row"><span>Plus</span><b>150</b></div>
+          <div class="row"><span>Pro</span><b>Unlimited</b></div>
+          <div class="row"><span>Real charges</span><span class="acc">None (simulated)</span></div>
         </div>
       </div>
     </div></div>
   </section>
 
-  <section class="section" id="run" aria-labelledby="run-h">
+  <section class="section" id="plans" aria-labelledby="plans-h">
     <div class="wrap">
+      <div class="section-head"><h2 id="plans-h">Choose a plan</h2></div>
       <div class="grid">
-        <div class="span-5 stack-4">
-          <h2 id="run-h">What you need to run Trim</h2>
-          <p class="muted">Set these before the first start; the seed script adds a demo organization.</p>
-          <p><a class="link" href="/docs">Read the docs</a></p>
-        </div>
-        <ul class="rows span-6 start-7">
-          <li><span class="rows__name">PostgreSQL<small>DATABASE_URL, and TEST_DATABASE_URL for tests</small></span></li>
-          <li><span class="rows__name">A secret<small>A random APP_SECRET</small></span></li>
-          <li><span class="rows__name">An AI provider<small>Optional: AI_PROVIDER=mock runs with no key</small></span></li>
-          <li><span class="rows__name">A port<small>The app runs on 3001</small></span></li>
-        </ul>
+        <article class="card span-4"><span class="t-label">Free</span><h3>$0<small> / month</small></h3><p>Audit a small stack with CSV imports.</p><ul class="plain"><li>15 tracked subscriptions</li><li>3 CSV imports a month</li><li>1 integration</li><li>1 API key</li><li>Recommendations and verified savings</li></ul><p><a class="btn btn--secondary" href="/signup?plan=free">Start free</a></p></article>
+        <article class="card span-4"><span class="t-label">Plus</span><h3>$49<small> / month</small></h3><p>For a team with a growing SaaS and AI bill.</p><ul class="plain"><li>150 tracked subscriptions</li><li>30 CSV imports a month</li><li>5 integrations</li><li>5 API keys</li><li>Everything in Free</li></ul><p><a class="btn btn--primary" href="/signup?plan=plus">Choose Plus</a></p></article>
+        <article class="card span-4"><span class="t-label">Pro</span><h3>$149<small> / month</small></h3><p>No limits on what you track, plus API automation.</p><ul class="plain"><li>Unlimited subscriptions</li><li>Unlimited CSV imports</li><li>Unlimited integrations</li><li>25 API keys</li><li>Priority support</li></ul><p><a class="btn btn--primary" href="/signup?plan=pro">Choose Pro</a></p></article>
       </div>
     </div>
   </section>
@@ -198,13 +192,14 @@
       <div class="grid">
         <div class="span-5 stack-4">
           <h2 id="faq-h">Pricing questions</h2>
-          <p class="muted">What it costs to run Trim.</p>
+          <p class="muted">What the plans mean.</p>
           <p><a class="link" href="/contact">Contact the team</a></p>
         </div>
         <div class="faq span-6 start-7">
-          <div class="faq__item"><h3>Is there a hosted version of Trim?</h3><p>No. Trim runs on your own server.</p></div>
-          <div class="faq__item"><h3>Do I need an AI key?</h3><p>No. The mock provider runs analysis and explanations with no key.</p></div>
-          <div class="faq__item"><h3>Does Trim take a share of savings?</h3><p>No. Trim has no fees of any kind.</p></div>
+          <div class="faq__item"><h3>Will I be charged?</h3><p>No. Billing is simulated: cards are checked and only their last four digits are kept, and invoices are records, not charges.</p></div>
+          <div class="faq__item"><h3>Are features locked on the Free plan?</h3><p>No. Every plan has the same features. Plans only change usage limits.</p></div>
+          <div class="faq__item"><h3>Can I change or cancel later?</h3><p>Yes. Upgrade, downgrade, cancel at period end or resume from Billing inside the app.</p></div>
+          <div class="faq__item"><h3>Does Trim take a share of savings?</h3><p>No. Trim has no fees beyond the plan.</p></div>
         </div>
       </div>
     </div>
@@ -217,8 +212,8 @@
       <p class="t-label">Control software expenses</p>
       <h2 id="close-h" class="close__word">Audit your SaaS and AI spend</h2>
       <div class="btn-row">
-        <a class="btn btn--primary" href="/dashboard">Open console<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-        <a class="btn btn--secondary" href="/dashboard">Inspect recommendations</a>
+        <a class="btn btn--primary" href="/signup">Sign up<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        <a class="btn btn--secondary" href="/login">Log in</a>
       </div>
     </div>
     <div class="span-12 closing__links">
@@ -230,14 +225,14 @@
         <div class="span-4">
           <p class="t-label">Navigation</p>
           <ul class="footer__list">
-            <li><a href="/dashboard">Spend Console</a></li>
-            <li><a href="/dashboard">Savings Engine</a></li>
-            <li><a href="/dashboard">Invoice Ingestion</a></li>
+            <li><a href="/signup">Sign up</a></li>
+            <li><a href="/login">Log in</a></li>
+            <li><a href="/pricing">Pricing</a></li>
           </ul>
         </div>
         <div class="span-4">
           <p class="t-label">Product</p>
-          <p class="footer__contact"><a class="link" href="/dashboard">Open the app</a></p>
+          <p class="footer__contact"><a class="link" href="/login">Log in to Trim</a></p>
         </div>
       </div>
     </div>
@@ -249,8 +244,8 @@
 </footer>
 
 <nav class="actionbar" aria-label="Quick actions">
-  <a class="btn btn--primary" href="/dashboard">Open console</a>
-  <a class="btn btn--secondary" href="/dashboard">Savings</a>
+  <a class="btn btn--primary" href="/signup">Sign up</a>
+  <a class="btn btn--secondary" href="/login">Log in</a>
 </nav>
 
 <script type="module" src="/assets/motion/motion.js"></script>

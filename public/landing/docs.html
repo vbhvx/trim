@@ -148,7 +148,8 @@
       <div class="nav__item"><a class="nav__link" href="/about">About</a></div>
     </nav>
     <div class="nav__actions">
-      <a class="btn btn--primary" href="/dashboard">Open console<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      <a class="link" href="/login">Log in</a>
+      <a class="btn btn--primary" href="/signup">Sign up<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
     </div>
     <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
@@ -206,6 +207,25 @@
       </div>
     </div>
   </section>
+
+  <section class="section" id="account" aria-labelledby="account-h">
+    <div class="wrap">
+      <div class="grid">
+        <div class="span-5 stack-4">
+          <h2 id="account-h">Accounts, API keys and tests</h2>
+          <p class="muted">Sign up at /signup, verify your email, then create an API key in Security. Keys need a verified email.</p>
+          <p><a class="link" href="/signup">Sign up</a> · <a class="link" href="/login">Log in</a></p>
+        </div>
+        <ul class="rows span-6 start-7">
+          <li><span class="rows__name">Authentication<small>Sessions can be revoked; optional two-factor with an authenticator app, emailed code or recovery codes</small></span></li>
+          <li><span class="rows__name">API keys<small>Send Authorization: Bearer tk_... to /api/v1 endpoints; a key acts inside the workspace it was made in</small></span></li>
+          <li><span class="rows__name">Configuration<small>DATABASE_URL, APP_SECRET, optional APP_URL and Google or GitHub sign-in credentials</small></span></li>
+          <li><span class="rows__name">Deployment<small>npm run build, then npm start on port 3001; mail is logged in development, never sent</small></span></li>
+          <li><span class="rows__name">Testing<small>npm test runs unit tests; database tests use TEST_DATABASE_URL (see docs/USER_FLOW.md)</small></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
 </main>
 
 <footer class="footer closing footer--dark ground-inverse" aria-labelledby="close-h">
@@ -214,8 +234,8 @@
       <p class="t-label">Control software expenses</p>
       <h2 id="close-h" class="close__word">Audit your SaaS and AI spend</h2>
       <div class="btn-row">
-        <a class="btn btn--primary" href="/dashboard">Open console<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
-        <a class="btn btn--secondary" href="/dashboard">Inspect recommendations</a>
+        <a class="btn btn--primary" href="/signup">Sign up<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+        <a class="btn btn--secondary" href="/login">Log in</a>
       </div>
     </div>
     <div class="span-12 closing__links">
@@ -227,14 +247,14 @@
         <div class="span-4">
           <p class="t-label">Navigation</p>
           <ul class="footer__list">
-            <li><a href="/dashboard">Spend Console</a></li>
-            <li><a href="/dashboard">Savings Engine</a></li>
-            <li><a href="/dashboard">Invoice Ingestion</a></li>
+            <li><a href="/signup">Sign up</a></li>
+            <li><a href="/login">Log in</a></li>
+            <li><a href="/pricing">Pricing</a></li>
           </ul>
         </div>
         <div class="span-4">
           <p class="t-label">Product</p>
-          <p class="footer__contact"><a class="link" href="/dashboard">Open the app</a></p>
+          <p class="footer__contact"><a class="link" href="/login">Log in to Trim</a></p>
         </div>
       </div>
     </div>
@@ -246,8 +266,8 @@
 </footer>
 
 <nav class="actionbar" aria-label="Quick actions">
-  <a class="btn btn--primary" href="/dashboard">Open console</a>
-  <a class="btn btn--secondary" href="/dashboard">Savings</a>
+  <a class="btn btn--primary" href="/signup">Sign up</a>
+  <a class="btn btn--secondary" href="/login">Log in</a>
 </nav>
 
 <script type="module" src="/assets/motion/motion.js"></script>

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { authenticate } from "@/lib/auth/session";
+import { assertWithinLimit } from "@/lib/billing/limits";
 import { jsonSuccess, handleApiError } from "@/lib/api-response";
 import { ConnectionStatus } from "@prisma/client";
 import { createAuditLog } from "@/lib/audit/logger";
@@ -21,6 +22,13 @@ export async function POST(
     const data = ConnectSchema.parse(body);
 
     const provUpper = provider.toUpperCase();
+
+    // Reconnecting an existing integration is free; adding a new one counts against the plan.
+    const existing = await prisma.integrationConnection.findUnique({
+      where: { organizationId_provider: { organizationId: session.organizationId, provider: provUpper } },
+      select: { id: true },
+    });
+    if (!existing) await assertWithinLimit(session.userId, session.organizationId, "integrations");
 
     // Create or update connection
     const connection = await prisma.integrationConnection.upsert({

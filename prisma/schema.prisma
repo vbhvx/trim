@@ -127,25 +127,43 @@ enum DiscrepancyStatus {
   DISMISSED
 }
 
+enum UserStatus {
+  ACTIVE
+  DEACTIVATED
+}
+
+enum AuthTokenType {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+  EMAIL_OTP
+}
+
+enum SupportStatus {
+  OPEN
+  CLOSED
+}
+
 model Organization {
   id              String   @id @default(uuid())
   name            String
   defaultCurrency String   @default("USD")
+  region          String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  memberships               OrganizationMembership[]
-  vendors                   Vendor[]
-  subscriptions             Subscription[]
-  licenseAssignments        LicenseAssignment[]
-  usageRecords              UsageRecord[]
-  invoices                  Invoice[]
-  integrationConnections    IntegrationConnection[]
-  importJobs                ImportJob[]
-  normalizedCostRecords     NormalizedCostRecord[]
-  recommendations           Recommendation[]
-  auditLogs                 AuditLog[]
-  discrepancies             ReconciliationDiscrepancy[]
+  apiKeys                ApiKey[]
+  memberships            OrganizationMembership[]
+  vendors                Vendor[]
+  subscriptions          Subscription[]
+  licenseAssignments     LicenseAssignment[]
+  usageRecords           UsageRecord[]
+  invoices               Invoice[]
+  integrationConnections IntegrationConnection[]
+  importJobs             ImportJob[]
+  normalizedCostRecords  NormalizedCostRecord[]
+  recommendations        Recommendation[]
+  auditLogs              AuditLog[]
+  discrepancies          ReconciliationDiscrepancy[]
 
   @@map("organizations")
 }
@@ -158,25 +176,59 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
+  // Account flow (additive): verification, onboarding, lifecycle, two-factor, preferences, plan.
+  status                UserStatus @default(ACTIVE)
+  deactivatedAt         DateTime?
+  emailVerifiedAt       DateTime?
+  passwordSet           Boolean    @default(true)
+  isDemo                Boolean    @default(false)
+  onboardedAt           DateTime?
+  onboardingStep        Int        @default(0)
+  company               String?
+  jobTitle              String?
+  spendFocus            String     @default("BOTH") // SAAS | AI | BOTH
+  theme                 String     @default("system")
+  locale                String     @default("en")
+  timezone              String     @default("UTC")
+  notifyRecommendations Boolean    @default(true)
+  notifyInvoices        Boolean    @default(true)
+  notifyWeeklyDigest    Boolean    @default(false)
+  totpSecretEnc         String?
+  totpEnabledAt         DateTime?
+  emailOtpEnabled       Boolean    @default(false)
+  plan                  String     @default("free")
+
+  userSessions     UserSession[]
+  authTokens       AuthToken[]
+  recoveryCodes    RecoveryCode[]
+  apiKeys          ApiKey[]
+  oauthIdentities  OAuthIdentity[]
+  planSubscription PlanSubscription?
+  paymentCards     PaymentCard[]
+  billingInvoices  BillingInvoice[]
+  notifications    Notification[]
+  supportThreads   SupportThread[]
+  activityEvents   ActivityEvent[]
+
   memberships      OrganizationMembership[]
-  subscriptions    Subscription[]          @relation("SubscriptionOwner")
-  importJobs       ImportJob[]             @relation("ImportCreatedBy")
-  outcomesVerified RecommendationOutcome[] @relation("OutcomeVerifiedBy")
-  auditLogs        AuditLog[]              @relation("UserAuditLogs")
+  subscriptions    Subscription[]           @relation("SubscriptionOwner")
+  importJobs       ImportJob[]              @relation("ImportCreatedBy")
+  outcomesVerified RecommendationOutcome[]  @relation("OutcomeVerifiedBy")
+  auditLogs        AuditLog[]               @relation("UserAuditLogs")
 
   @@map("users")
 }
 
 model OrganizationMembership {
-  id             String       @id @default(uuid())
+  id             String   @id @default(uuid())
   organizationId String
   userId         String
-  role           Role         @default(ANALYST_VIEWER)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  role           Role     @default(ANALYST_VIEWER)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, userId])
   @@index([organizationId])
@@ -188,7 +240,7 @@ model Vendor {
   id              String   @id @default(uuid())
   organizationId  String
   name            String
-  category        String   // AI API Provider, Developer Tools, Productivity Software, Cloud Infrastructure, Security, etc.
+  category        String // AI API Provider, Developer Tools, Productivity Software, Cloud Infrastructure, Security, etc.
   website         String?
   billingCurrency String   @default("USD")
   createdAt       DateTime @default(now())
@@ -262,7 +314,7 @@ model PlanPricingTerms {
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
 
-  vendor          Vendor       @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  vendor Vendor @relation(fields: [vendorId], references: [id], onDelete: Cascade)
 
   @@index([vendorId])
   @@index([productName, planName])
@@ -270,20 +322,20 @@ model PlanPricingTerms {
 }
 
 model LicenseAssignment {
-  id               String       @id @default(uuid())
+  id               String     @id @default(uuid())
   organizationId   String
   subscriptionId   String
   internalUserId   String?
-  externalIdentity String       // e.g. user email or vendor license id
-  seatStatus       SeatStatus   @default(ASSIGNED)
+  externalIdentity String // e.g. user email or vendor license id
+  seatStatus       SeatStatus @default(ASSIGNED)
   assignedAt       DateTime?
   lastActivityAt   DateTime?
   sourceReference  String?
-  createdAt        DateTime     @default(now())
-  updatedAt        DateTime     @updatedAt
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
 
-  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  subscription     Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  subscription Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
   @@index([subscriptionId])
@@ -292,26 +344,26 @@ model LicenseAssignment {
 }
 
 model UsageRecord {
-  id                String       @id @default(uuid())
+  id                String   @id @default(uuid())
   organizationId    String
   vendorId          String
   subscriptionId    String?
-  metricName        String       // input_tokens, output_tokens, cached_tokens, api_requests, compute_units, storage_gb
-  quantity          Decimal      @db.Decimal(14, 4)
-  unit              String       // tokens, requests, GB, hours
+  metricName        String // input_tokens, output_tokens, cached_tokens, api_requests, compute_units, storage_gb
+  quantity          Decimal  @db.Decimal(14, 4)
+  unit              String // tokens, requests, GB, hours
   usageStartAt      DateTime
   usageEndAt        DateTime
-  currency          String?      @default("USD")
-  reportedCost      Decimal?     @db.Decimal(14, 4)
-  modelIdentifier   String?      // gpt-4o, claude-3-5-sonnet, gemini-1.5-pro
-  projectIdentifier String?      // internal-agent, customer-portal
+  currency          String?  @default("USD")
+  reportedCost      Decimal? @db.Decimal(14, 4)
+  modelIdentifier   String? // gpt-4o, claude-3-5-sonnet, gemini-1.5-pro
+  projectIdentifier String? // internal-agent, customer-portal
   sourceReference   String?
-  ingestedAt        DateTime     @default(now())
+  ingestedAt        DateTime @default(now())
   metadata          Json?
 
-  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  vendor            Vendor       @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  subscription      Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  vendor       Vendor        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
 
   @@index([organizationId])
   @@index([vendorId])
@@ -322,24 +374,24 @@ model UsageRecord {
 }
 
 model Invoice {
-  id                 String            @id @default(uuid())
+  id                 String        @id @default(uuid())
   organizationId     String
   vendorId           String
   invoiceNumber      String
-  currency           String            @default("USD")
-  subtotal           Decimal           @default(0) @db.Decimal(14, 4)
-  tax                Decimal           @default(0) @db.Decimal(14, 4)
-  total              Decimal           @default(0) @db.Decimal(14, 4)
+  currency           String        @default("USD")
+  subtotal           Decimal       @default(0) @db.Decimal(14, 4)
+  tax                Decimal       @default(0) @db.Decimal(14, 4)
+  total              Decimal       @default(0) @db.Decimal(14, 4)
   invoiceDate        DateTime
   billingPeriodStart DateTime?
   billingPeriodEnd   DateTime?
   dueAt              DateTime?
-  status             InvoiceStatus     @default(PAID)
-  sourceType         SourceType        @default(MANUAL)
+  status             InvoiceStatus @default(PAID)
+  sourceType         SourceType    @default(MANUAL)
   sourceReference    String?
   fileReference      String?
-  createdAt          DateTime          @default(now())
-  updatedAt          DateTime          @updatedAt
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   organization          Organization                @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   vendor                Vendor                      @relation(fields: [vendorId], references: [id], onDelete: Cascade)
@@ -355,21 +407,21 @@ model Invoice {
 }
 
 model InvoiceLineItem {
-  id                  String        @id @default(uuid())
+  id                  String   @id @default(uuid())
   invoiceId           String
   description         String
-  quantity            Decimal?      @db.Decimal(14, 4)
-  unitPrice           Decimal?      @db.Decimal(14, 4)
-  amount              Decimal       @db.Decimal(14, 4)
-  currency            String        @default("USD")
+  quantity            Decimal? @db.Decimal(14, 4)
+  unitPrice           Decimal? @db.Decimal(14, 4)
+  amount              Decimal  @db.Decimal(14, 4)
+  currency            String   @default("USD")
   subscriptionId      String?
   classification      String?
-  confidence          Decimal?      @db.Decimal(5, 2)
+  confidence          Decimal? @db.Decimal(5, 2)
   sourceTextReference String?
-  createdAt           DateTime      @default(now())
+  createdAt           DateTime @default(now())
 
-  invoice             Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  subscription        Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  invoice      Invoice       @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
 
   @@index([invoiceId])
   @@index([subscriptionId])
@@ -379,10 +431,10 @@ model InvoiceLineItem {
 model IntegrationConnection {
   id                   String           @id @default(uuid())
   organizationId       String
-  provider             String           // OPENAI, ANTHROPIC, AWS, GOOGLE_CLOUD, GITHUB, SLACK, GOOGLE_WORKSPACE
+  provider             String // OPENAI, ANTHROPIC, AWS, GOOGLE_CLOUD, GITHUB, SLACK, GOOGLE_WORKSPACE
   connectionStatus     ConnectionStatus @default(PENDING_SETUP)
-  credentialReference  String?          // Key reference or KMS id, never raw plain secret
-  encryptedCredentials String?          // Encrypted server-side payload
+  credentialReference  String? // Key reference or KMS id, never raw plain secret
+  encryptedCredentials String? // Encrypted server-side payload
   lastSuccessfulSyncAt DateTime?
   lastAttemptAt        DateTime?
   errorCode            String?
@@ -391,7 +443,7 @@ model IntegrationConnection {
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
 
-  organization         Organization     @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@unique([organizationId, provider])
   @@index([organizationId])
@@ -417,8 +469,8 @@ model ImportJob {
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
 
-  organization     Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  createdBy        User?           @relation("ImportCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?        @relation("ImportCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([organizationId])
   @@index([status])
@@ -426,25 +478,25 @@ model ImportJob {
 }
 
 model NormalizedCostRecord {
-  id                     String       @id @default(uuid())
-  organizationId         String
-  vendorId               String
-  subscriptionId         String?
-  invoiceId              String?
-  amount                 Decimal      @db.Decimal(14, 4)
-  currency               String       @default("USD")
-  normalizedMonthlyAmount Decimal      @db.Decimal(14, 4)
-  costCategory           String
-  periodStart            DateTime
-  periodEnd              DateTime
-  costType               CostType     @default(ACTUAL_INVOICE)
-  sourceRecordId         String?
-  normalizedAt           DateTime     @default(now())
+  id                      String   @id @default(uuid())
+  organizationId          String
+  vendorId                String
+  subscriptionId          String?
+  invoiceId               String?
+  amount                  Decimal  @db.Decimal(14, 4)
+  currency                String   @default("USD")
+  normalizedMonthlyAmount Decimal  @db.Decimal(14, 4)
+  costCategory            String
+  periodStart             DateTime
+  periodEnd               DateTime
+  costType                CostType @default(ACTUAL_INVOICE)
+  sourceRecordId          String?
+  normalizedAt            DateTime @default(now())
 
-  organization           Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  vendor                 Vendor       @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  subscription           Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
-  invoice                Invoice?     @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  vendor       Vendor        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  invoice      Invoice?      @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
 
   @@index([organizationId])
   @@index([vendorId])
@@ -455,28 +507,28 @@ model NormalizedCostRecord {
 }
 
 model Recommendation {
-  id                   String               @id @default(uuid())
-  organizationId       String
-  recommendationType   String               // UNASSIGNED_SEATS, INACTIVE_SEATS, DUPLICATE_SUBSCRIPTION, CAPABILITY_OVERLAP, PRICING_PLAN_OPTIMIZATION, RENEWAL_REVIEW, INVOICE_DISCREPANCY, AI_SPEND_BUDGET
-  title                String
-  description          String
-  status               RecommendationStatus @default(NEW)
-  priority             Priority             @default(MEDIUM)
-  estimatedSavings     Decimal              @db.Decimal(14, 4)
-  savingsCurrency      String               @default("USD")
-  confidence           Confidence           @default(HIGH)
-  evidenceReferences   Json                 // Structured list of source records and signals
-  assumptions          Json                 // Pricing assumptions, billing interval, seat count
-  modelOrRuleVersion   String               @default("rules-v1.0")
-  assignedToId         String?
-  reviewNotes          String?
-  vendorId             String?
-  subscriptionId       String?
-  createdAt            DateTime             @default(now())
-  updatedAt            DateTime             @updatedAt
+  id                 String               @id @default(uuid())
+  organizationId     String
+  recommendationType String // UNASSIGNED_SEATS, INACTIVE_SEATS, DUPLICATE_SUBSCRIPTION, CAPABILITY_OVERLAP, PRICING_PLAN_OPTIMIZATION, RENEWAL_REVIEW, INVOICE_DISCREPANCY, AI_SPEND_BUDGET
+  title              String
+  description        String
+  status             RecommendationStatus @default(NEW)
+  priority           Priority             @default(MEDIUM)
+  estimatedSavings   Decimal              @db.Decimal(14, 4)
+  savingsCurrency    String               @default("USD")
+  confidence         Confidence           @default(HIGH)
+  evidenceReferences Json // Structured list of source records and signals
+  assumptions        Json // Pricing assumptions, billing interval, seat count
+  modelOrRuleVersion String               @default("rules-v1.0")
+  assignedToId       String?
+  reviewNotes        String?
+  vendorId           String?
+  subscriptionId     String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
 
-  organization         Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  outcomes             RecommendationOutcome[]
+  organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  outcomes     RecommendationOutcome[]
 
   @@index([organizationId])
   @@index([status])
@@ -486,23 +538,23 @@ model Recommendation {
 }
 
 model RecommendationOutcome {
-  id                 String         @id @default(uuid())
+  id                 String   @id @default(uuid())
   recommendationId   String
   actionTaken        String
   implementationDate DateTime
-  baselineAmount     Decimal        @db.Decimal(14, 4)
-  actualAmountAfter  Decimal        @db.Decimal(14, 4)
-  realizedSavings    Decimal        @db.Decimal(14, 4)
-  currency           String         @default("USD")
+  baselineAmount     Decimal  @db.Decimal(14, 4)
+  actualAmountAfter  Decimal  @db.Decimal(14, 4)
+  realizedSavings    Decimal  @db.Decimal(14, 4)
+  currency           String   @default("USD")
   verificationMethod String
   evidenceReference  String
   verifiedById       String
-  verifiedAt         DateTime       @default(now())
+  verifiedAt         DateTime @default(now())
   notes              String?
-  createdAt          DateTime       @default(now())
+  createdAt          DateTime @default(now())
 
-  recommendation     Recommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
-  verifiedBy         User           @relation("OutcomeVerifiedBy", fields: [verifiedById], references: [id])
+  recommendation Recommendation @relation(fields: [recommendationId], references: [id], onDelete: Cascade)
+  verifiedBy     User           @relation("OutcomeVerifiedBy", fields: [verifiedById], references: [id])
 
   @@index([recommendationId])
   @@index([verifiedById])
@@ -515,7 +567,7 @@ model ReconciliationDiscrepancy {
   invoiceId        String?
   subscriptionId   String?
   vendorName       String
-  discrepancyType  String            // AMOUNT_MISMATCH, UNEXPECTED_PRICE_HIKE, POST_CANCELLATION_CHARGE, UNMATCHED_SUBSCRIPTION, TAX_DISCREPANCY, LINE_ITEM_SUM_MISMATCH
+  discrepancyType  String // AMOUNT_MISMATCH, UNEXPECTED_PRICE_HIKE, POST_CANCELLATION_CHARGE, UNMATCHED_SUBSCRIPTION, TAX_DISCREPANCY, LINE_ITEM_SUM_MISMATCH
   expectedAmount   Decimal?          @db.Decimal(14, 4)
   observedAmount   Decimal           @db.Decimal(14, 4)
   differenceAmount Decimal           @db.Decimal(14, 4)
@@ -527,9 +579,9 @@ model ReconciliationDiscrepancy {
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
-  organization     Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  invoice          Invoice?          @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
-  subscription     Subscription?     @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  invoice      Invoice?      @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
 
   @@index([organizationId])
   @@index([status])
@@ -552,22 +604,224 @@ model ExchangeRate {
 }
 
 model AuditLog {
-  id             String       @id @default(uuid())
+  id             String   @id @default(uuid())
   organizationId String
   userId         String?
-  action         String       // SUBSCRIPTION_CREATED, INVOICE_IMPORTED, RECOMMENDATION_APPROVED, etc.
-  entityType     String       // Subscription, Invoice, Recommendation, etc.
+  action         String // SUBSCRIPTION_CREATED, INVOICE_IMPORTED, RECOMMENDATION_APPROVED, etc.
+  entityType     String // Subscription, Invoice, Recommendation, etc.
   entityId       String
   details        Json?
   ipAddress      String?
-  createdAt      DateTime     @default(now())
+  createdAt      DateTime @default(now())
 
-  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  user           User?        @relation("UserAuditLogs", fields: [userId], references: [id], onDelete: SetNull)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  user         User?        @relation("UserAuditLogs", fields: [userId], references: [id], onDelete: SetNull)
 
   @@index([organizationId])
   @@index([userId])
   @@index([action])
   @@index([entityType, entityId])
   @@map("audit_logs")
+}
+
+// ---------------------------------------------------------------------------
+// Account flow: server-side sessions, tokens, 2FA, API keys, simulated billing,
+// notifications, support and the development mail outbox.
+// ---------------------------------------------------------------------------
+
+model UserSession {
+  id             String    @id @default(uuid())
+  userId         String
+  organizationId String?
+  userAgent      String?
+  ip             String?
+  createdAt      DateTime  @default(now())
+  lastSeenAt     DateTime  @default(now())
+  expiresAt      DateTime
+  revokedAt      DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+  @@map("user_sessions")
+}
+
+model AuthToken {
+  id        String        @id @default(uuid())
+  userId    String
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@map("auth_tokens")
+}
+
+model RecoveryCode {
+  id        String    @id @default(uuid())
+  userId    String
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("recovery_codes")
+}
+
+model ApiKey {
+  id             String    @id @default(uuid())
+  userId         String
+  organizationId String
+  name           String
+  prefix         String
+  keyHash        String    @unique
+  lastUsedAt     DateTime?
+  revokedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([organizationId])
+  @@map("api_keys")
+}
+
+model OAuthIdentity {
+  id         String   @id @default(uuid())
+  userId     String
+  provider   String
+  providerId String
+  email      String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerId])
+  @@index([userId])
+  @@map("oauth_identities")
+}
+
+// Trim's own plan (simulated billing). Not to be confused with `Subscription`, the SaaS subscriptions Trim tracks.
+model PlanSubscription {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  plan              String   @default("free")
+  cancelAtPeriodEnd Boolean  @default(false)
+  currentPeriodEnd  DateTime
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("plan_subscriptions")
+}
+
+model PaymentCard {
+  id        String   @id @default(uuid())
+  userId    String
+  brand     String
+  last4     String
+  expMonth  Int
+  expYear   Int
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("payment_cards")
+}
+
+model BillingInvoice {
+  id          String   @id @default(uuid())
+  userId      String
+  number      String   @unique
+  plan        String
+  amountCents Int
+  currency    String   @default("USD")
+  status      String   @default("PAID")
+  description String
+  issuedAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("billing_invoices")
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model SupportThread {
+  id        String        @id @default(uuid())
+  userId    String
+  subject   String
+  status    SupportStatus @default(OPEN)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages SupportMessage[]
+
+  @@index([userId, status])
+  @@map("support_threads")
+}
+
+model SupportMessage {
+  id        String   @id @default(uuid())
+  threadId  String
+  fromTeam  Boolean  @default(false)
+  body      String
+  createdAt DateTime @default(now())
+
+  thread SupportThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+
+  @@index([threadId])
+  @@map("support_messages")
+}
+
+model ActivityEvent {
+  id        String   @id @default(uuid())
+  userId    String
+  action    String
+  detail    String?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("activity_events")
+}
+
+// Development mail outbox: nothing is ever sent; messages are readable at /dev/mail outside production.
+model DevEmail {
+  id        String   @id @default(uuid())
+  toEmail   String
+  subject   String
+  body      String
+  link      String?
+  createdAt DateTime @default(now())
+
+  @@index([toEmail, createdAt])
+  @@map("dev_emails")
 }
